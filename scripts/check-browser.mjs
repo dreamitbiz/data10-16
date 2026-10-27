@@ -20,7 +20,8 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: 1280, height: 900 } });
 const page = await ctx.newPage();
 page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+// fresh-guard 는 file:// 에서 HEAD 를 못 보내 콘솔에 한 줄 남깁니다(잡아서 무시함 — 배포 주소에서는 안 남)
+page.on('console', m => { if (m.type() === 'error' && !/Fetch API cannot load file:.*_fg=/.test(m.text())) errors.push('console: ' + m.text()); });
 page.on('dialog', d => d.accept());
 function ok(cond, msg) { if (!cond) { problems.push(msg); console.log('  FAIL ' + msg); } else console.log('  ok  ' + msg); }
 async function go(hash) { await page.evaluate(h => { location.hash = h; }, hash); await page.waitForTimeout(200); }
@@ -72,6 +73,23 @@ await page.waitForTimeout(200);
 await go('#/order');
 const after = await page.$$eval('table.order tbody tr', trs => (trs.find(tr => tr.textContent.includes('RM-110')) || {}).className || '');
 ok(before !== after, '요율 분기로 바꾸면 RM-110 우선순위가 바뀜 (' + before + ' → ' + after + ')');
+await go('#/forecast');
+// 단추 ↔ 계산 기간: 단추마다 눌린 단추 하나 = 타일 「직전 N개월」 = 설정 고르기 상자 = 보고서 머리
+for (const [label, n] of [['분기(3개월)', 3], ['반기(6개월)', 6], ['년간(12개월)', 12], ['2년(24개월)', 24]]) {
+  await go('#/forecast');
+  const btn = page.locator('.tabs button', { hasText: '요율 ' + label });
+  if (!(await btn.count())) { ok(false, '요율 ' + label + ' 단추가 있음'); continue; }
+  await btn.click(); await page.waitForTimeout(150);
+  const pr = await page.$$eval('.tabs[aria-label="요율 기간"] button[aria-pressed=true]', a => a.map(b => b.textContent));
+  const tt = await page.textContent('main');
+  await go('#/settings'); const sv = await page.$eval('main select', s => s.value);
+  await go('#/report'); const rp = await page.textContent('main');
+  ok(pr.join() === '요율 ' + label && tt.includes('직전 ' + n + '개월 평균 실적') && sv === String(n) && rp.includes('요율 직전 ' + n + '개월'), '요율 ' + label + ' — 눌린 단추 = 타일 = 설정 = 보고서 (' + pr + ' · 설정 ' + sv + ')');
+}
+await go('#/settings');
+await page.selectOption('main select >> nth=0', '24'); await page.locator('button', { hasText: /^저장$/ }).first().click(); await page.waitForTimeout(150);
+await go('#/forecast');
+ok((await page.$$eval('.tabs[aria-label="요율 기간"] button[aria-pressed=true]', a => a.map(b => b.textContent))).join() === '요율 2년(24개월)', '설정에서 2년(24개월)을 고르면 ① 에서도 그 단추가 눌림');
 await go('#/forecast');
 await page.locator('button', { hasText: '요율 반기(6개월)' }).click();
 
@@ -127,6 +145,14 @@ ok(t.includes('반영 준비됨') && t.includes('출고 24개월 (2024-10 ~ 2026
 await page.locator('button', { hasText: '확인한 1개 파일 반영' }).click(); await page.waitForTimeout(300);
 ok((await page.textContent('#dataChip')).includes('자재 20종'), '반영 후 자재 20종');
 ok(!(await page.locator('#sampleBanner').isVisible()), '파일로 넣으면 샘플 띠 없음');
+
+// 옛 logic.js 가 섞여 들어오면 계산하지 않고 새로고침 안내
+const p2 = await ctx.newPage();
+await p2.addInitScript(() => { let v; Object.defineProperty(window, 'MRLogic', { configurable: true, get: () => v, set: x => { x.VERSION = '2026-10-20.1'; v = x; } }); });
+await p2.goto(url); await p2.waitForTimeout(300);
+ok(await p2.locator('#versionMismatch').isVisible() && !(await p2.locator('table.order, .tabs').count()), '판이 다르면 「새 판이 나왔습니다 — 새로고침(Ctrl+F5)」 안내, 계산 화면 없음');
+await p2.close();
+ok((await page.textContent('.site-footer')).includes('판 2026-'), '바닥글에 판 표시');
 
 ok(!errors.length, 'JS 오류 없음' + (errors.length ? ' — ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();

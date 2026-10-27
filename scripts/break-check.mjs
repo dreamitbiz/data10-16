@@ -16,6 +16,7 @@ const breaks = [
   ['합계 줄 안 거름', "if (isSummaryRow(row)) { out.summary++; continue; }", "if (false) { out.summary++; continue; }"],
   ['같은 자재 두 줄을 더하지 않고 덮어씀', "if (prev) { // 같은", "if (false) { // 같은"],
   ['기준월보다 늦은 월 열도 씀', "cols = cols.filter(function (c) { return c.ym <= base; });", ""],
+  ['판 맞추기 — logic.js 판만 다름', "var VERSION = '", "var VERSION = 'x"],
   ['평균을 당월 포함으로', "function windowMonths(base, n) { var a = []; for (var k = 1; k <= n; k++)", "function windowMonths(base, n) { var a = []; for (var k = 0; k < n; k++)"],
 ];
 const res = [];

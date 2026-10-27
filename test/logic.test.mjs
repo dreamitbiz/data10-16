@@ -303,6 +303,14 @@ test('xlsx 로 쓰고 다시 읽어도 같음(엑셀 날짜 머리 포함)', () 
   assert.deepEqual(r.items[0].out, { '2026-09': 5, '2026-08': 7 });
 });
 
+console.log('판 맞추기 (2026-10-27)');
+const { versions } = await import('../scripts/bump-version.mjs');
+test('판 맞추기 — index.html ?v= · logic.js · app.js · sample-data.js 가 같은 판 (scripts/bump-version.mjs)', () => {
+  const v = versions();
+  assert.ok(L.VERSION && v.logic === L.VERSION && v.app === L.VERSION && v.sample === L.VERSION, JSON.stringify(v));
+  assert.ok(v.html.length >= 9 && v.html.every(x => x === L.VERSION), 'index.html 의 모든 js·css 에 ?v=' + L.VERSION);
+});
+
 console.log('AI 연결 설정 (선택 기능)');
 test('주소 정리·점검·요청 — 키는 넣을 때만 머리글, https 페이지에서 http 주소 막음', () => {
   assert.equal(E.normalizeBaseUrl('https://x.example/v1/chat/completions/'), 'https://x.example/v1');

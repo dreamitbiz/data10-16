@@ -4,11 +4,28 @@
 (function () {
   'use strict';
   var L = window.MRLogic, S = window.MRStore, C = window.MRCharts, AIP = window.AIPanel;
+  /* 판 맞추기 — 브라우저가 옛 logic.js 와 새 app.js 를 섞어 쓰면(Pages 캐시) 단추와 결과가 어긋날 수 있어, 섞였으면 계산하지 않고 새로고침을 안내합니다.
+     판은 scripts/bump-version.mjs 로 index.html(?v=) · logic.js · sample-data.js 와 함께 올립니다. */
+  var APP_VERSION = '2026-10-27.2';
+  var mixed = [['js/logic.js', L], ['js/sample-data.js', window.MRSample]].filter(function (x) { return !x[1] || x[1].VERSION !== APP_VERSION; });
+  if (mixed.length || !S || !C || !AIP) {
+    var m0 = document.getElementById('main');
+    m0.innerHTML = '';
+    var box = document.createElement('section'); box.className = 'card'; box.id = 'versionMismatch';
+    box.innerHTML = '<h1>새 판이 나왔습니다 — 새로고침(Ctrl+F5)해 주세요</h1><p class="alert warn">이 브라우저가 옛 파일과 새 파일을 섞어 불러왔습니다(' +
+      mixed.map(function (x) { return x[0] + ' ' + (x[1] && x[1].VERSION ? x[1].VERSION : '옛 판'); }).join(', ') + ' · 화면 ' + APP_VERSION + '). 이대로 계산하면 단추와 결과가 어긋날 수 있어 멈췄습니다.</p>' +
+      '<p>Windows 는 <b>Ctrl+F5</b>, Mac 은 <b>Cmd+Shift+R</b> 을 한 번 눌러 주세요. 쌓아 둔 자료는 지워지지 않습니다.</p>';
+    m0.appendChild(box);
+    return;
+  }
   var db = S.loadDb();
   var ui = { pending: [], errors: [], progress: '', orderView: 'need' };
   var main = document.getElementById('main');
 
   /* ── 작은 도구 ───────────────────────────── */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  /* 이 PC 시각(예전에는 toISOString 이라 한국 시각보다 9시간 이른 UTC 가 「가져온 때」에 찍혔습니다) */
+  function localStamp(dateOnly) { var d = new Date(); var s = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); return dateOnly ? s : s + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
   function h(tag, attrs) {
     var e = document.createElement(tag);
     if (attrs) Object.keys(attrs).forEach(function (k) {
@@ -143,7 +160,7 @@
         r.params.forEach(function (p) { byKey[p.key] = p; paramN++; });
         db.params = Object.keys(byKey).map(function (k) { return byKey[k]; });
       }
-      db.files.push({ name: it.fileName, sheets: r.sheets.filter(function (s) { return s.kind !== 'skip'; }).map(function (s) { return s.name + '(' + L.KINDS[s.kind].label.split('(')[0] + ')'; }).join(', '), at: new Date().toISOString().slice(0, 16).replace('T', ' ') });
+      db.files.push({ name: it.fileName, sheets: r.sheets.filter(function (s) { return s.kind !== 'skip'; }).map(function (s) { return s.name + '(' + L.KINDS[s.kind].label.split('(')[0] + ')'; }).join(', '), at: localStamp() });
       ok++;
     });
     if (ledgerItems.length) {
@@ -273,7 +290,8 @@
   /* ── ① 생산계획 · 출고 요율 ───────────────── */
   function windowTabs(onPick) {
     var w = L.cleanSettings(db.settings).rateWindow;
-    return h('div', { class: 'tabs no-print', role: 'group', 'aria-label': '요율 기간' }, [[3, '분기(3개월)'], [6, '반기(6개월)'], [12, '년간(12개월)']].map(function (x) {
+    // 설정의 「2년(24개월)」도 단추로 — 예전에는 24개월을 고르면 어느 단추도 눌리지 않은 채 24개월로 계산했습니다
+    return h('div', { class: 'tabs no-print', role: 'group', 'aria-label': '요율 기간' }, [[3, '분기(3개월)'], [6, '반기(6개월)'], [12, '년간(12개월)'], [24, '2년(24개월)']].map(function (x) {
       return h('button', { type: 'button', 'aria-pressed': w === x[0] ? 'true' : 'false', onclick: function () { db.settings = L.cleanSettings(Object.assign({}, db.settings, { rateWindow: x[0] })); save(); render(); if (onPick) onPick(); } }, '요율 ' + x[1]);
     }));
   }
@@ -596,7 +614,7 @@
       h('section', { class: 'card' }, h('h2', null, '백업'),
         h('p', { class: 'note' }, '가져온 수불·생산대수·발주 기준은 이 브라우저에만 있습니다. 다른 PC 로 옮기거나 브라우저 정리 전에 JSON 으로 받아 두세요. (파일에는 공급사·단가도 들어 있으니 보관에 주의해 주세요)'),
         h('div', { class: 'btn-row' },
-          h('button', { type: 'button', class: 'btn', onclick: function () { download('발주관리_백업_' + new Date().toISOString().slice(0, 10) + '.json', new Blob([JSON.stringify(db)], { type: 'application/json' })); } }, 'JSON 백업 내려받기'),
+          h('button', { type: 'button', class: 'btn', onclick: function () { download('발주관리_백업_' + localStamp(true) + '.json', new Blob([JSON.stringify(db)], { type: 'application/json' })); } }, 'JSON 백업 내려받기'),
           h('label', { class: 'btn' }, backup, 'JSON 백업 불러오기')))
     ];
   }
@@ -625,6 +643,8 @@
     main.innerHTML = '';
     add(main, p.fn());
     document.title = p.t + ' — 원/부자재 미결 방지';
+    var ft = document.querySelector('.site-footer');
+    if (ft && !ft.querySelector('.ver')) ft.appendChild(h('span', { class: 'ver' }, ' · 판 ' + APP_VERSION));
     save();
   }
   window.addEventListener('hashchange', function () { render(); main.focus(); window.scrollTo(0, 0); });

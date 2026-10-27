@@ -119,5 +119,5 @@
     };
   }
 
-  return { build: build, BASE: BASE, ITEMS: ITEMS, PLAN: PLAN };
+  return { VERSION: '2026-10-27.2', build: build, BASE: BASE, ITEMS: ITEMS, PLAN: PLAN };
 });

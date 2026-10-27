@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>원/부자재 미결 방지 — 1단계</title>
+  <meta name="description" content="입출고 수불 엑셀과 생산계획으로 자재별 대당 출고 요율을 내고 차 3개월 예상 출고·월별 기초재고·부족량·발주 마감과 우선순위 색, MOQ·리드타임을 반영한 발주 리스트, 장기·불용 재고 지표, AI 프롬프트와 보고서를 만드는 브라우저 도구(1단계)">
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">본문으로 건너뛰기</a>
+  <div class="shell">
+    <aside class="side" aria-label="주 메뉴">
+      <a class="brand" href="#/import">
+        <span class="brand-mark" aria-hidden="true">MR</span>
+        <span class="brand-text">
+          <span class="brand-name">자재 미결 방지</span>
+          <span class="brand-sub">data10-16 · 1단계</span>
+        </span>
+      </a>
+      <nav class="nav" id="nav"></nav>
+    </aside>
+
+    <div class="body">
+      <header class="topbar">
+        <a class="scope-chip" id="dataChip" href="#/import"></a>
+        <span class="topbar-note" id="storeNote"></span>
+      </header>
+      <div id="sampleBanner" class="sample-banner" hidden></div>
+      <main id="main" class="main" tabindex="-1"></main>
+      <footer class="site-footer">
+        1단계 · 파일과 데이터는 이 브라우저 안에서만 읽고 저장합니다(서버로 보내지 않음) · AI 자동 보내기는 설정한 경우에만
+      </footer>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- 로컬 파일(file://)로 열어도 돌도록 module 이 아닌 일반 스크립트로 불러옵니다 -->
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="js/logic.js"></script>
+  <script src="js/sample-data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/ai-endpoint.js"></script>
+  <script src="js/ai-panel.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

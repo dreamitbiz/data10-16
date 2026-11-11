@@ -119,5 +119,5 @@
     };
   }
 
-  return { VERSION: '2026-11-11.2', build: build, BASE: BASE, ITEMS: ITEMS, PLAN: PLAN };
+  return { VERSION: '2026-11-11.3', build: build, BASE: BASE, ITEMS: ITEMS, PLAN: PLAN };
 });
